@@ -1,4 +1,8 @@
-# Ghost Data Still Exists - deletion audit agent
+# HackerRank Orchestrate - October 2026
+
+**Problem:** Ghost Data Still Exists (deletion audit agent)
+
+**Result:** rank 1873 among 4,094 valid submissions.
 
 This is my entry for the HackerRank Orchestrate hackathon. For every deletion request it decides whether the
 person's data is really gone (`COMPLETE`), still there (`INCOMPLETE`), or whether they never asked for deletion
@@ -7,6 +11,9 @@ person's data is really gone (`COMPLETE`), still there (`INCOMPLETE`), or whethe
 The audit itself is plain Python with no model calls. I kept the language model out of the decision on purpose:
 the order of steps, the policy lookup and the evidence rules are exact, and I wanted every answer to be
 reproducible and explainable line by line.
+
+The challenge dataset belongs to HackerRank, so it isn't included here. Each edition's task description is in the
+challenge repo: https://github.com/interviewstreet/hackerrank-orchestrate-october26
 
 ## Run it
 
@@ -29,15 +36,16 @@ The dataset is expected in `dataset/`. Nothing is downloaded and no API key is n
    all 850 users.
 2. **Evidence** (`evidence.py`, `vision.py`). JSON exports, SQL snapshots, text handovers, six styles of log, PDFs
    and screenshots all turn into the same thing: "at time T, resource R of type X was in state S and mentions
-   these identifiers". Screenshots go through OCR with fuzzy matching of emails to known people; the OCR text is
-   cached in `code/cache/ocr_cache.json` so the run does not need Tesseract.
+   these identifiers". Screenshots go through OCR with fuzzy matching of emails to known people. The OCR text is
+   cached in `code/cache/ocr_cache.json`, so the run does not need Tesseract.
 3. **Linking** (`audit.py`, `linking.py`). A record belongs to a person if any observation of it mentions one of
    their identifiers. Deleted accounts and anonymised analytics profiles mention nobody, so for those I use the
    deletion worker's activity log (time pattern, result matching the reported status) and only accept a match
    when it is unambiguous, with an ordered tie-break when several requests fit equally well.
 4. **State at `audit_at`** (`audit.py`). Each copy of a record (primary, replica) is judged on its own latest
    evidence, and the record counts as present if any copy still holds it. A file exported after `audit_at` is only
-   a fallback. Reported workflow statuses are treated as claims, never as facts.
+   a fallback. Reported workflow statuses are treated as claims, never as facts. A record is only treated as
+   absent when a full SQL table dump shows it missing.
 5. **Policy** (`audit.py`). The observed state decides what is wrong (still present, still identifiable, already
    gone); `deletion_rules.csv` decides the action (delete, redact, anonymise, retain). Required records, such as
    security audit logs, are verified present and never touched.
@@ -55,14 +63,24 @@ The dataset is expected in `dataset/`. Nothing is downloaded and no API key is n
 - `evaluation_report.md` - case, row, field and sequence accuracy, my extra cases, the failures I found and what I changed
 - `usage_report.md` - model usage for the final run (none at run time) and how AI was used while building it
 
-On the samples: 100% correct statuses, 95.3% step recall, 97.4% step precision, 65.6% exact sequences. The
-hidden requests have no labels, so those numbers are optimistic for the full set.
+| Check | Result |
+|---|---|
+| Status accuracy on the 32 samples | 100% |
+| Step precision | 97.4% |
+| Step recall | 95.3% |
+| Step F1 | 96.3% |
+| Exact step sequences | 65.6% |
+| My own extra cases | 7 of 7 passed |
+| Full run output | 518 rows: 364 INCOMPLETE, 144 COMPLETE, 10 NOT_APPLICABLE |
 
-## Things to know
+The hidden requests have no labels, so these scores come from the samples and my extra cases.
 
-- The linking of records that carry no identifier is a heuristic. I tuned it on the samples, and I expect it to be
-  less accurate on the hidden requests.
-- `NOT_APPLICABLE` is detected from English wording; requests in other languages default to deletion.
+## Scope and next steps
+
+- Linking records that carry no identifier is a heuristic tuned on the samples. More varied test cases are the
+  next thing I would add there.
+- `NOT_APPLICABLE` is detected from English wording. Requests in other languages default to deletion, so
+  multilingual cues are the natural extension.
 - Screenshot reading depends on OCR quality.
 - No case id or label is used anywhere in the logic.
 
@@ -71,6 +89,7 @@ hidden requests have no labels, so those numbers are optimistic for the full set
 I used Claude (the Anthropic chat app) to plan the approach, read the dataset structure, draft the modules and
 write the extra evaluation cases. I ran every module and the evaluation myself and kept the version that scored
 best on the samples. The coding-agent session logged in `log.txt` was Gemini CLI with `gemini-3.5-flash-lite`.
+Everything here runs on free tools.
 
 ## Layout
 
