@@ -1,131 +1,119 @@
-# 🛒 Amazon Front End Clone
+# HackerRank Orchestrate - October 2026
 
-A frontend clone of Amazon's core e-commerce experience, built with vanilla HTML, CSS, and JavaScript. The project replicates key shopping flows — product listing, cart management, checkout, and order tracking — with a focus on responsive design and dynamic, JavaScript-driven UI behavior.
+**Problem:** Ghost Data Still Exists (deletion audit agent)
 
----
+This is my entry for the HackerRank Orchestrate hackathon. For every deletion request it decides whether the
+person's data is really gone (`COMPLETE`), still there (`INCOMPLETE`), or whether they never asked for deletion
+(`NOT_APPLICABLE`), and it writes the ordered steps that either fix the problem or prove it is fixed.
 
-## 📋 Table of Contents
+The audit itself is plain Python with no model calls. I kept the language model out of the decision on purpose:
+the order of steps, the policy lookup and the evidence rules are exact, and I wanted every answer to be
+reproducible and explainable line by line.
 
-- [Features](#-features)
-- [Tech Stack](#-tech-stack)
-- [Project Structure](#-project-structure)
-- [Getting Started](#-getting-started)
-- [Pages](#-pages)
-- [Testing](#-testing)
-- [Roadmap](#-roadmap)
-- [License](#-license)
-- [Contact](#-contact)
+The challenge dataset belongs to HackerRank, so it isn't included here. The task description and the dataset are in
+the challenge repo: https://github.com/interviewstreet/hackerrank-orchestrate-october26
 
----
+## Run it
 
-## ✨ Features
+Python 3.11 or newer. The only dependency is `pypdf` (reads the PDF evidence).
 
-- 🛍️ **Product Listing** — Browse products in a responsive, Amazon-style grid layout
-- 🛒 **Cart Management** — Add, update, and remove items from the shopping cart dynamically
-- 💳 **Checkout Flow** — Complete a multi-step checkout process
-- 📦 **Order Tracking** — View placed orders and track their status
-- 📱 **Responsive Design** — Layout adapts across desktop, tablet, and mobile viewports
-- ⚡ **Dynamic UI** — Cart totals, item counts, and page state update in real time via JavaScript, without full page reloads
-
----
-
-## 🛠️ Tech Stack
-
-- **HTML5** — Page structure and semantic markup
-- **CSS3** — Styling and responsive layout
-- **JavaScript (Vanilla)** — DOM manipulation, cart logic, and dynamic UI behavior
-- **Node.js backend** *(supporting)* — Lightweight backend used for data/order handling
-
----
-
-## 📁 Project Structure
-
-```
-AmazonFrontEnd/
-├── amazon.html          # Main storefront / product listing page
-├── checkout.html         # Checkout flow
-├── orders.html            # Order history page
-├── tracking.html          # Order tracking page
-├── scripts/                # JavaScript logic (cart, rendering, UI behavior)
-├── styles/                  # CSS stylesheets
-├── images/                   # Product and UI images
-├── data/                      # Product/order data (JSON or similar)
-├── backend/                    # Supporting backend logic
-└── tests/                       # Test files
-```
-
----
-
-## 🚀 Getting Started
-
-This is a static frontend project — no build step is required to view the core pages.
-
-### Prerequisites
-- A modern web browser
-- (Optional) A local static server for correct relative-path/data loading, e.g. the VS Code **Live Server** extension
-- Node.js, if running the `backend/` component
-
-### Running Locally
+Get the dataset from the challenge repo and put it in a `dataset/` folder inside this folder
+(`october-2026/dataset/`). Then, from inside `october-2026/`:
 
 ```bash
-# Clone the repository
-git clone https://github.com/SubhamMandal-2k24/AmazonFrontEnd.git
-cd AmazonFrontEnd
-
-# Option 1: Open directly
-# Open amazon.html in your browser
-
-# Option 2 (recommended): Serve with a local static server
-npx serve .
-# or use the VS Code "Live Server" extension and open amazon.html
+pip install -r code/requirements.txt
+python code/main.py              # all 518 requests -> output.csv in this folder
+python code/main.py --samples    # the 32 sample requests, scored against sample_output.csv
+python code/evaluation/main.py   # full evaluation + regenerates the two reports in code/evaluation/
 ```
 
-If the `backend/` folder includes its own dependencies:
+Nothing is downloaded and no API key is needed.
 
-```bash
-cd backend
-npm install
-npm start
-```
+## How it works
 
----
+1. **Identity** (`identity.py`). The email in the request is looked up among current emails, then in the audit
+   history, so someone writing from an old address is still found. I collect every email, phone and email hash
+   the person has ever had. The hash in the data is the SHA-256 of the lower-cased email, which I verified for
+   all 850 users.
+2. **Evidence** (`evidence.py`, `vision.py`). JSON exports, SQL snapshots, text handovers, six styles of log, PDFs
+   and screenshots all turn into the same thing: "at time T, resource R of type X was in state S and mentions
+   these identifiers". Screenshots go through OCR with fuzzy matching of emails to known people. The OCR text is
+   cached in `code/cache/ocr_cache.json`, so the run does not need Tesseract.
+3. **Linking** (`audit.py`, `linking.py`). A record belongs to a person if any observation of it mentions one of
+   their identifiers. Deleted accounts and anonymised analytics profiles mention nobody, so for those I use the
+   deletion worker's activity log (time pattern, result matching the reported status) and only accept a match
+   when it is unambiguous, with an ordered tie-break when several requests fit equally well.
+4. **State at `audit_at`** (`audit.py`). Each copy of a record (primary, replica) is judged on its own latest
+   evidence, and the record counts as present if any copy still holds it. A file exported after `audit_at` is only
+   a fallback. Reported workflow statuses are treated as claims, never as facts. A record is only treated as
+   absent when a full SQL table dump shows it missing.
+5. **Policy** (`audit.py`). The observed state decides what is wrong (still present, still identifiable, already
+   gone); `deletion_rules.csv` decides the action (delete, redact, anonymise, retain). Required records, such as
+   security audit logs, are verified present and never touched.
+6. **Steps.** Findings, then remediation, then verification, each in the fixed operation order, then by system and
+   resource id. Only `COMPLETE` answers cite evidence on their verification steps.
+7. **Intent** (`intent.py`). A request that says the account stays ("do not close", "I still use it", "this is not a
+   request to erase") is `NOT_APPLICABLE` with no steps. The default is "deletion requested", because a wrong
+   `NOT_APPLICABLE` throws away a whole audit.
 
-## 📄 Pages
+## Evaluation
 
-| Page | Description |
+`code/evaluation/main.py` scores the agent on the 32 sample requests and runs seven extra cases I wrote
+(`custom_cases.py`). The reports are in `code/evaluation/`:
+
+- `evaluation_report.md` - case, row, field and sequence accuracy, my extra cases, the failures I found and what I changed
+- `usage_report.md` - model usage for the final run (none at run time) and how AI was used while building it
+
+| Check | Result |
 |---|---|
-| `amazon.html` | Main storefront — product listing and browsing |
-| `checkout.html` | Checkout flow and order confirmation |
-| `orders.html` | View past/placed orders |
-| `tracking.html` | Track the status of an order |
+| Status accuracy on the 32 samples | 100% |
+| Step precision | 97.4% |
+| Step recall | 95.3% |
+| Step F1 | 96.3% |
+| Exact step sequences | 65.6% |
+| My own extra cases | 7 of 7 passed |
+| Full run output | 518 rows: 364 INCOMPLETE, 144 COMPLETE, 10 NOT_APPLICABLE |
 
----
+The hidden requests have no labels, so these scores come from the samples and my extra cases.
 
-## 🧪 Testing
+## Scope and next steps
 
-Test files are included under the `tests/` directory. Refer to that folder for how to run the existing test suite.
+- Linking records that carry no identifier is a heuristic tuned on the samples. More varied test cases are the
+  next thing I would add there.
+- `NOT_APPLICABLE` is detected from English wording. Requests in other languages default to deletion, so
+  multilingual cues are the natural extension.
+- Screenshot reading depends on OCR quality.
+- No case id or label is used anywhere in the logic.
 
----
+## How I used AI
 
-## 🗺️ Roadmap
+I treated AI as a collaborator and kept the decisions and the checking for myself. I planned the approach with
+Claude, used it to read the dataset structure, draft the modules and write the seven extra evaluation cases, and
+worked in Gemini CLI (`gemini-3.5-flash-lite`) as my coding agent. That session is in `log.txt`. I ran every module
+and the evaluation myself and kept the version that scored best on the samples.
 
-- [ ] Add persistent cart storage (localStorage or backend-backed)
-- [ ] Expand product data set and add search/filtering
-- [ ] Add user authentication for order history
-- [ ] Improve accessibility (ARIA labels, keyboard navigation)
+The most important call was mine: I kept the language model out of the audit at run time, so every decision follows
+from exact rules and evidence and can be reproduced line by line. `code/evaluation/usage_report.md` has the usage
+details. Everything here runs on free tools.
 
----
+## What's in this folder
 
-## 📄 License
-
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
----
-
-## 📬 Contact
-
-**Subham Mandal**
-B.Tech CSE (Data Science), Pranveer Singh Institute of Technology, Kanpur
-
-- GitHub: [@SubhamMandal-2k24](https://github.com/SubhamMandal-2k24)
-- LinkedIn: [linkedin.com/in/subham-mandal-215383343](https://linkedin.com/in/subham-mandal-215383343)
+```
+README.md             this file
+output.csv            the 518-row file I submitted
+output_samples.csv    my output on the 32 sample requests
+log.txt               chat transcript from my coding tool
+code.zip              the exact code archive I uploaded
+show_case.py          small helper for inspecting a single case
+code/main.py          entry point
+code/data.py          loading and normalising the CSVs
+code/identity.py      identity resolution
+code/evidence.py      evidence readers (JSON, SQL, logs, text)
+code/vision.py        PDFs and screenshots
+code/linking.py       records with no identifiers
+code/audit.py         state, policy, step generation
+code/intent.py        NOT_APPLICABLE detection
+code/evaluate.py      scoring
+code/evaluation/      evaluation workflow, extra cases, reports
+code/cache/           cached OCR text
+```
