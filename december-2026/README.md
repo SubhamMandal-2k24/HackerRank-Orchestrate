@@ -81,12 +81,11 @@ file. The submitted run started with an empty cache. After a daily quota stop I 
 which is why 200 of its answers came from that run's own earlier calls. `code/evaluation/usage_report.md` lists the
 calls and tokens, and the dollar estimate says "not computed" because I didn't fill in prices in `code/pricing.json`.
 
-## AI use
+## How I used AI
 
-I planned and wrote most of the code in a chat with Claude (claude.ai), and I pasted its files into the project,
-ran them and checked the results myself. At run time the agent calls Gemini models as described above.
-`code/DECISIONS.md` has my short notes on why I chose each approach. `log.txt` is my own log, and the chat export
-went in with my submission as `chat_transcript.zip`.
+I planned and wrote most of this code in a chat with Claude, and I worked with it the way you would with a pair programmer. I ran every file and checked the results against the raw data, and a separate evaluator re-checks every case so the results don't rest on trusting the model or the allocator. At run time the agent also calls Gemini models, but only for reading text, and code verifies their answers against the source text and the computed facts.
+
+`code/DECISIONS.md` has my notes on why I chose each approach, and `code/evaluation/usage_report.md` lists the calls and tokens of the final run. The chat export went in with my submission as `chat_transcript.zip`, and `log.txt` is my own log.
 
 ## What's in this folder
 
@@ -99,3 +98,4 @@ log.txt               my own log
 code.zip              the exact code archive I uploaded
 code/                 the agent, the evaluator, tools, tests and evaluation results
 ```
+

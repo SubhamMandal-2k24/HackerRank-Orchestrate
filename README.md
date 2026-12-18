@@ -49,7 +49,7 @@ A record is only treated as absent when a full SQL table dump shows it is missin
 
 ### Tools and notes
 
-I planned the approach and drafted the modules in a chat with Claude, and used Gemini CLI on a free API key as my coding agent. I ran and checked every module myself, and everything here runs on free tools. The README inside the folder has the details.
+I planned the approach with Claude, used Gemini CLI as my coding agent, and checked every module and result myself. I kept the language model out of the run itself, so every decision is reproducible, and everything here runs on free tools. The README inside the folder has the details.
 
 ---
 
@@ -87,7 +87,7 @@ The final run used three Gemini models: gemini-3.1-flash-lite, gemini-3.5-flash-
 
 ### Tools and notes
 
-I planned and wrote most of the code in a chat with Claude, then ran it and checked the results myself. At run time the agent calls Gemini models on a free API key. The README inside the folder covers setup and how I used AI.
+I built this by working with Claude in a chat and checking everything it produced against the data myself, with a separate evaluator re-checking every case. At run time the agent calls Gemini models on a free API key, and code verifies their answers. The README inside the folder covers setup and how I used AI.
 
 ---
 
@@ -95,6 +95,7 @@ I planned and wrote most of the code in a chat with Claude, then ran it and chec
 
 - The challenge datasets belong to HackerRank, so I haven't included them. Each edition's README links to the challenge repo where you can get the data.
 - API keys are read from environment variables, and none are stored in this repo.
+
 
 
 
