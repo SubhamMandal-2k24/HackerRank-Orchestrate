@@ -2,56 +2,103 @@
 
 **Problem:** Are the Campaigns Working?
 
-**Result:** rank 2682 among 4,459 valid submissions.
+**Result:** rank 2682 of 4,459.
 
-This was the 24-hour Holiday Edition, and I took part solo. The task was to build an agent that tells a marketing
-agency where to spend its clients' remaining campaign budgets. For 500 requests across 30 client campaigns, the
-agent decides which ads to fund, where to run them and how much to spend. It has to respect each client's goal,
-the metric they need to protect, and only the evidence available at the decision date.
+This was the 24-hour Holiday Edition, and I took part solo. For 500 requests across 30 client campaigns, the agent
+decides which ad to fund in which scope and how much to spend. It has to respect each client's goal, the metric
+they need to protect, and only the evidence reported on or before the request's decision date (`as_of`). Budget
+that the evidence doesn't support is left unallocated, and the plan says what would change that.
 
-The full task description is in the challenge repo: https://github.com/interviewstreet/hackerrank-orchestrate-december26
+The challenge dataset belongs to HackerRank, so it isn't included here. The task description and the dataset are in
+the challenge repo: https://github.com/interviewstreet/hackerrank-orchestrate-december26
 
-The challenge dataset belongs to HackerRank, so it isn't included here. You can get it from the challenge repo above.
+## How it works
 
-## What's in this folder
+It is a hybrid of plain code and a language model.
 
-- `code/` - the agent, the evaluator and the tools I used to check my own work
-- `output.csv` - the plans my agent generated for the 500 requests
-- `sample_run.csv` - the output of a run on the sample requests
-- `log.txt` - the chat transcript from my AI coding tool
-- `SUBMISSION.md` - notes on what I submitted
+- **Facts and allocation are plain code** (`agent/facts.py`, `agent/allocate.py`, `agent/calc.py`). They apply the
+  decision-date cutoff, join each delivery to its own reports, skip dashboard and placeholder outcome rows, compute
+  cost per outcome and secondary rates, apply the spend caps in force at the cutoff, and rank placements. Every
+  number in the output comes from here.
+- **The model reads the text that code can't**, through the Gemini API. It extracts terms that a question or a limit
+  note states (per-ad contribution values, "one complete block" booking rules), describes completed A/B tests in short
+  phrases, and describes proposed tests. Each extracted term has to carry an exact quote, and the code checks the
+  quote against the source text and the number against the quote. Findings and cost estimates are computed by code,
+  and any number in the model's wording must appear in the computed facts or the case text.
+- **If a model step fails, the deterministic plan is kept** and the failure is written to the case trace in
+  `code/evaluation/traces/`.
 
-## Running it
+## Run it
 
-The exact setup steps are in [`code/README.md`](code/README.md). In short, from the project root:
+Get the dataset from the challenge repo and put it in a `dataset/` folder inside this folder
+(`december-2026/dataset/`), or set `DATASET_DIR` to the folder that holds the `.sqlite` files. Set your key as an
+environment variable (`code/.env.example` shows the name; the code reads the environment, not the file). From inside
+`december-2026/`:
 
 ```bash
 pip install -r code/requirements.txt
-python code/run.py --requests dataset/marketing_requests.csv --out output.csv --run-id final
-python code/evaluate.py --requests dataset/marketing_requests.csv --output output.csv
+python code/run.py --requests marketing_requests.csv --out output.csv --run-id final
+python code/evaluate.py --requests marketing_requests.csv --output output.csv
+python code/tools/make_usage_report.py --run-id final --requests 500
 ```
 
-The LLM part reads its API key from an environment variable. `code/.env.example` shows the name. No keys are
-stored in this repo.
-
-## How it's organised
-
-- `code/agent/` - the core logic: budget allocation, the calculations, A/B comparison handling, fact checking,
-  term handling, proposals for future tests, and the LLM wrapper
-- `code/evaluation/` - my evaluation write-up, the usage report, per-case traces and run ledgers
-- `code/tools/` - helper scripts for validating the output file, profiling requests and building the usage report
-- `code/tests/` - unit tests for the calculator and the evaluator
-- `code/DECISIONS.md` - the main design decisions and why I made them
+`code/tools/validate_output.py` checks the header, case coverage, JSON cells and the budget and cap rules of a
+generated file. More detail is in [`code/README.md`](code/README.md).
 
 ## How I checked my work
 
-I wrote an evaluator instead of trusting the agent's output. It scores the plans in `output.csv` against the
-requests, and every case has a trace and every run has a ledger, so any decision can be followed back to the
-evidence it used. The unit tests cover the calculator and the evaluator, and the helper scripts in `code/tools/`
-validate the output file before submission.
+I wrote a separate evaluator (`code/evaluate.py`) that re-reads `output.csv` and checks every case against the raw
+tables rather than through the allocator. It checks the evidence (cited records exist in the case and none was
+reported after the cutoff), the reasoning (each metric is recomputed from the cited reports only) and the decision
+(eligibility, client ads only, caps in force at the cutoff, the secondary limit and the budget identity). It writes
+one verdict per case to `code/evaluation/evaluation.md`. `code/tests/test_evaluator.py` injects six faults into
+sample rows and checks that all of them are caught.
+
+| Check | Result |
+|---|---|
+| My evaluator's verdicts on the 500 plans | 476 pass, 24 pass with gaps, 0 failures |
+| Worked samples matched | 37 of 37 |
+| Live model calls in the final run | 620 (another 200 answers came from the cache) |
+| Billed | 0 (free-tier API key) |
+
+The rules came from the 37 sample plans, which the allocator reproduces exactly. The 500 scored requests have no
+labels, so the verdicts above come from my own evaluator. They show the output is consistent with the raw data,
+not that every decision is right.
+
+## Scope
+
+- `creative_recommendations_json` is empty in every row. The model never looks at images or video; it only sees the
+  played-window timestamps from the segment table.
+- Two requests that list fixed booking options (`case_293` and `case_442`) aren't handled by the code. My
+  evaluator flags them as "pass with gaps".
+- A few rules are assumptions: an eligible scope with no stated cap is limited only by the budget,
+  `remaining_capacity` is ignored, and the request's per-order incentive is subtracted from any unit value.
+
+## Cost and reproducibility
+
+I used a free Gemini API key. The client tries `gemini-3.5-flash-lite` first and falls back to
+`gemini-3.1-flash-lite` and then `gemini-3.6-flash` when a model is rate limited. Model answers aren't guaranteed to
+repeat even at temperature 0, so the client caches every answer on disk and a rerun with the cache gives the same
+file. The submitted run started with an empty cache. After a daily quota stop I restarted it with the same cache,
+which is why 200 of its answers came from that run's own earlier calls. `code/evaluation/usage_report.md` lists the
+calls and tokens, and the dollar estimate says "not computed" because I didn't fill in prices in `code/pricing.json`.
 
 ## AI use
 
-I built this with an AI coding tool, and the conversation is in `log.txt`. The design choices and the checks on
-the output were mine. `code/DECISIONS.md` and `code/evaluation/usage_report.md` describe where the model is used
-and what it costs. Everything here runs on free tools and a free API key.
+I planned and wrote most of the code in a chat with Claude (claude.ai), and I pasted its files into the project,
+ran them and checked the results myself. At run time the agent calls Gemini models as described above.
+`code/DECISIONS.md` has my short notes on why I chose each approach. `log.txt` is my own log, and the chat export
+went in with my submission as `chat_transcript.zip`.
+
+## What's in this folder
+
+```
+README.md             this file
+SUBMISSION.md         notes on what I submitted
+output.csv            the plans for the 500 requests
+sample_run.csv        output of a run on the sample requests
+log.txt               my own log
+code.zip              the exact code archive I uploaded
+certificate/          my Orchestrate certificate for this edition
+code/                 the agent, the evaluator, tools, tests and evaluation results
+```
