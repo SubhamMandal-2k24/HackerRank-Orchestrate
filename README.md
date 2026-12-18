@@ -49,6 +49,8 @@ A record is only treated as absent when a full SQL table dump shows it is missin
 
 **Final rank: 1873 of 4,094.**
 
+![October 2026 certificate](october-2026/certificate/orchestrate-october-2026.gif)
+
 ### Tools and notes
 
 I used Gemini CLI on a free API key as my coding agent, and everything else was free as well. The README inside the folder covers how I used AI.
@@ -89,6 +91,8 @@ The final run used three Gemini models: gemini-3.1-flash-lite, gemini-3.5-flash-
 
 **Final rank: 2682 of 4,459.**
 
+![December 2026 certificate](december-2026/certificate/orchestrate-december-2026.gif)
+
 ### Tools and notes
 
 Everything runs on free tools and a free API key. The README inside the folder covers setup and how I used AI.
@@ -99,3 +103,4 @@ Everything runs on free tools and a free API key. The README inside the folder c
 
 - The challenge datasets belong to HackerRank, so I haven't included them. Each edition's README links to the challenge repo where you can get the data.
 - API keys are read from environment variables, and none are stored in this repo.
+
