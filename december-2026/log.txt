@@ -1,0 +1,354 @@
+Note: agent-trace/claude-chat/conversation.txt is a copied readable transcript of a hosted claude.ai chat (no structured session file exists for it); one API key that I pasted by mistake was replaced with [redacted-key] and revoked.
+
+## 2026-12-12 SESSION START
+
+tool=claude.ai chat (web), used for planning, analysis and writing code files that I paste into the repo myself
+model=Claude Sonnet 5.5
+Repo Root: hackerrank-orchestrate-december26
+Branch: main
+Worktree: main
+Parent Agent: none
+Note: this is a chat, not an in-repo coding agent, so no tool writes this log. I write the entries myself from the chat. The first block below was reconstructed after the fact and condenses several turns. Exact turn times were not recorded, so entries carry dates only.
+
+## 2026-12-12 Handoff and goal
+
+User Prompt:
+Long handoff message: I am Subham, solo, December Orchestrate, goal is a rank under 10. Listed the October mistakes (empty transcript, heuristics tuned to the samples, weak interview prep) and the working rules (one batch at a time, complete files, git commands after each batch, honest pushback, first-person README with AI disclosure).
+
+Agent Response Summary:
+Confirmed the plan and rules, flagged the 1.5 hour gap between submission close and interview close, and waited for the problem statement.
+
+Actions:
+- No code written.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how to produce the transcript, since the work happens in a chat.
+
+## 2026-12-12 Problem statement, repo docs and dataset shape
+
+User Prompt:
+Pasted the "Are the Campaigns Working?" problem statement, the agent trace instructions, AGENTS.md logging text, and later the dataset overview, two full sample cases with worked plans, and the output JSON guide.
+
+Agent Response Summary:
+Summarised the task, listed what is graded, and proposed a hybrid design: deterministic code does all arithmetic and eligibility, the model reads the question, inspects creatives and writes the explanation, and a validator checks the result. Derived allocation rules from the two samples and said they were hypotheses to test, not facts.
+
+Actions:
+- Wrote code/tools/inspect_data.py, code/tools/case_dump.py, code/tools/profile_requests.py (read-only data inspection).
+- Ran them and pasted the outputs back.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Finding: the 37 sample cases differ from the 500 scored cases (ad limit dates, settlement, outcome definitions), so matching the samples alone is not enough.
+
+## 2026-12-12 Facts layer and first check
+
+User Prompt:
+Asked for the next batch, then asked for a .gitignore first because I had not created one, then hit PowerShell vs Command Prompt syntax issues, then showed VS Code and committed.
+
+Agent Response Summary:
+Wrote code/agent/facts.py (loads one case, applies the as_of cutoff, computes cost per outcome, secondary rates, statuses and caps) and code/tools/check_facts.py (compares against the worked plans). Gave a .gitignore and corrected commands to PowerShell.
+
+Actions:
+- Created .gitignore and committed code/agent and code/tools (commit 9faf04a).
+- Ran check_facts.py: 3 of 37 cases flagged, all because the checker only knew cost_per_outcome and those cases use net_value or max_confirmed_outcomes. Rates, statuses, limit checks and caps matched the worked plans.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Correction: the first .gitignore command was Command Prompt syntax and failed in PowerShell.
+Open question: allocator not yet scored against the samples.
+
+## 2026-12-12 Deterministic allocator and sample scoring
+
+User Prompt:
+Pasted facts_check.txt and view_cases.txt (4 hand-picked sample cases), asked for the next step; later pasted the AGENTS.md logging text and the allocator score.
+
+Agent Response Summary:
+Confirmed the facts layer matches the worked plans (the 26 flagged items were the checker not knowing net_value and max_confirmed_outcomes, which I verified by hand on case_12). Wrote code/agent/allocate.py: fund only confirmed passing client ads in eligible scopes, rank by outcomes per dollar or net per dollar, cap by pair and scope room, leave the rest unallocated. Wrote tools/score_allocations.py. Result: 37 of 37 samples match exactly. I was told this is a regression test, not evidence it generalises, because the rules came from these samples and the 500 scored cases look different (ad limit versions, outcome definitions, questions with their own arithmetic).
+
+Actions:
+- Committed allocate.py and score_allocations.py (commit 9118116).
+- Read AGENTS.md: nothing writes log.txt for a chat, so I write it myself and will export this chat into agent-trace/ at the end.
+- Next: survey the 500 scored cases for risky categories before building the model layer.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how outcome measurement definitions and ad limit versions should be handled.
+
+## 2026-12-12 Survey of the 500 scored cases
+
+User Prompt:
+Ran the allocator on the samples (37 of 37 exact) and then the survey over the 500 scored cases; pasted survey.txt. Also accidentally ran the view command with the placeholder case_XX, which errored.
+
+Agent Response Summary:
+Said the 37 of 37 result is a regression test only, since the rules came from those samples. The survey shows the real risks: 17 cases with zero allocations because per-unit terms are in the question text, block/rounding/forecast questions needing a different allocator, outcome rows with snapshots and placeholders my cutoff rule may treat as confirmed, versioned ad limits where I guessed the latest controls, and funded pairs with no cap. Next: look at one real case per risk before changing any rule.
+
+Actions:
+- Wrote tools/survey_scored.py; ran it; survey.txt kept out of git.
+- Correction: I (the assistant) left case_XX as a placeholder in a command, which caused the KeyError. Re-ran with real case IDs.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open questions: which ad-limit version controls, how to treat cumulative snapshots and dashboard placeholders, what remaining_capacity means.
+
+## 2026-12-12 Reading eight scored cases, terms and block mode
+
+User Prompt:
+Pasted compact views of case_36, 38, 50, 54, 58, 62, 68 and 83 and the full raw dumps for case_58 and case_62. (An earlier command using the placeholder case_XX failed; that was my mistake in copying a placeholder.)
+
+Agent Response Summary:
+Found a real allocator bug: case_54 asks for one complete block at its signed amount, but the allocator splits the budget and would give a partial block. Found that per-ad values in the question text (case_36) explain the zero-allocation cases. Confirmed the ad-limit versioning rule on case_50 and case_62, and the cutoff rule on case_58, where the reconciled counts exist in the database after the cutoff and must never be shown to the model. Decided the model layer extracts terms from the question and the code applies them.
+
+Actions:
+- Wrote agent/calc.py (stress test, max tolerable count, projection rounding, test cost and deadline helpers) and tests/test_calc.py.
+- Rewrote agent/allocate.py with terms (unit values, single complete block, operator override).
+- Wrote tools/try_terms.py with hand-derived expected values for eight cases, tools/check_snapshots.py, and code/DECISIONS.md.
+- Not yet changed: how cumulative snapshots and dashboard placeholders are treated; waiting on the snapshot check.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open questions: what remaining_capacity means for spend; whether eligible scopes with no cap are really uncapped.
+
+## 2026-12-12 Gemini probe and model client
+
+User Prompt:
+Installed google-genai, created and ran tools/probe_gemini.py (first run failed because the file did not exist yet; it also printed slowly because two models took 50+ seconds to answer). Pasted probe_result.txt.
+
+Agent Response Summary:
+Probe results: gemini-3.5-flash-lite (0.4s), 3.1-flash-lite (1.1s) and 3.6-flash (4.6s) work; 3.5-flash and 3.7-flash took 50-56s for a one-word reply; 3.8-flash returned 503; 2.5 models are closed to new users. Image input works (42 KB image = about 1,100 input tokens). Only 28 mp4 files exist on disk although the ads table references about 92, so media may be missing locally. Not measured: daily request cap, parallel behaviour, answer quality. Built a model client with retries, model fallback, a disk cache (so a rerun resumes) and a usage ledger that will feed the usage report. Decided the final scored run must start with an empty cache so all calls are live and counted. Noted I will not invent model prices; they come from the official pricing page.
+
+Actions:
+- Wrote agent/llm.py, tools/test_llm.py (sustained throughput + cache test) and tools/check_media.py.
+- Put the usage ledger under code/evaluation/ledger/ because evaluation/ must be inside code.zip; SUBMISSION.md not yet checked for the exact layout.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open questions: free-tier daily cap; whether fast models read messy questions correctly; how many media files are missing locally.
+
+## 2026-12-12 Catch-up entry for three turns I skipped
+
+Note: these turns happened before the "Gemini probe and model client" entry above. I forgot to append them at the time, so I am adding one catch-up entry now instead of editing earlier entries. It summarises three turns.
+
+User Prompt:
+Pasted snapshot_check.txt, then compact views and raw dumps for case_59, 76, 164 and 323, then the check outputs where case_323 failed.
+
+Agent Response Summary:
+The snapshot check showed that taking the latest visible outcome row is right for most cases but wrong when that row is an operational dashboard export. In case_164 and case_323 it would have used the dashboard count (27) instead of the latest signed count, so cost per outcome was understated. case_59 showed per-ad contribution values living in ad_limits.reason text, so term extraction must read limit reasons as well as the question. Decisions: skip dashboard/placeholder rows (keyword stopgap, to be replaced by a cached model classification of the 166 definition texts), rank single blocks by net value, subtract the request's incentive. After the rewrite, 37 of 37 samples matched exactly and 11 of 12 hand-checked cases passed. The case_323 failure was my wrong expectation: I copied the case_164 answer because the question text is identical, but in case_323 the signed review (13) was reported on 01-28, before the cutoff, so ad_05 correctly wins. In case_164 the same signed review arrives after the cutoff, so ad_01 wins. I corrected the expectation and 12 of 12 pass.
+
+Actions:
+- Rewrote agent/facts.py and agent/allocate.py; extended tools/try_terms.py to 12 cases.
+- Verified case_323 by listing the raw outcome rows for its delivery before changing anything.
+- Commits 1098036 and beb1596.
+- Correction (assistant): the case_323 expectation I wrote was wrong.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how many requests per day the free Gemini key allows.
+
+## 2026-12-12 Media check, rate-limit test and client rewrite
+
+User Prompt:
+Ran check_media.py and test_llm.py, confirmed try_terms passes 12 of 12, pasted git log and log.txt.
+
+Agent Response Summary:
+check_media reported 6 missing image paths, but media_path can hold several newline-separated paths and my script treated the string as one path, so that was a bug in the check. 28 unique mp4 files serve 92 video ads, so creative inspection can be done once per file and cached. test_llm: all 60 answers correct, but 60 failed attempts with 429; the model retried about 15 seconds and then fell back to gemini-3.1-flash-lite for 14 calls. Rewrote the model client with per-model cooldowns and immediate fallback, and added a config module so paths work both in the repo and in an extracted code.zip. Found that three of my log entries were missing from log.txt and added a catch-up entry.
+
+Actions:
+- Rewrote agent/llm.py, added agent/config.py, fixed tools/check_media.py.
+- Still needed: the free-tier rate-limit table from AI Studio (requests per minute and per day).
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: daily request cap for the free key.
+
+## 2026-12-13 Quota diagnosis and client fix
+
+User Prompt:
+Ran check_media (88 unique media paths, none missing), test_llm (appeared to hang, interrupted), and diag_quota. Accidentally pasted the API key in a terminal line; I revoked it and created a new one.
+
+Agent Response Summary:
+Media check: my first script treated multi-path carousel entries as one path, so the "missing" files were a script bug. diag_quota showed all three models answer in 1-2 seconds, and the 88 failed attempts in the test ledger were non-HTTP errors with no code, not rate limits. My client retried them forever and did not record the error text, which was my bug. Rewrote the client to record and redact error text and to give up on a model after three non-HTTP errors. Told the user to revoke the leaked key.
+
+Actions:
+- Rewrote agent/llm.py; added tools/diag_quota.py.
+- Correction (assistant): my earlier reading of the hang as rate limiting was a guess and was wrong.
+- Time check: it is Dec 13 and submission closes 6:00 PM IST, so the plan shifts to a valid end-to-end output.csv from the deterministic layer first.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: cause of the non-HTTP errors (the new ledger will record it).
+
+## 2026-12-13 Client verified, baseline runner
+
+User Prompt:
+New key created and old one deleted; test_llm finished: 20/20 sequential in 13.2s, 40/40 with 4 threads in 87.9s with eight 429 responses.
+
+Agent Response Summary:
+Parallel calls were slower than sequential on the free tier (88s for 40 vs 13s for 20), so the runner stays sequential: roughly 17 minutes for 1,000 calls. The earlier hang was most likely a window without the key plus my client retrying non-HTTP errors forever. Time is limited, so built a baseline end-to-end runner from the deterministic layer (no model calls) and a validator, as a safety net before adding the model layer. The baseline leaves creative recommendations and comparisons empty, uses a templated rationale, and will be wrong for cases whose terms live in the question text.
+
+Actions:
+- Wrote code/run.py, tools/validate_output.py, edited agent/facts.py to find the dataset through config.
+- Checked git for the old key: only binary dataset files matched "AQ." by chance; log.txt and the code are clean.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: current time. Fixed booking options turned out to be rare (2 of 500 questions match the wording), so I will not build support for them and will list them as known gaps.
+
+## 2026-12-13 Evaluator results
+
+User Prompt:
+Checked the count of fixed-booking-option questions (2 of 500, so rare), ran the evaluator self-test and the evaluator over the 500 outputs.
+
+Agent Response Summary:
+Fixed booking options are rare (2 questions), so I will not build support for them; case_293 and case_442 stay as known-wrong and will be listed as gaps. Evaluator self-test caught 6 of 6 injected faults. Evaluator over 500 outputs: 395 PASS, 105 PASS_WITH_GAPS, 0 FAIL. Zero failures means the outputs are consistent with the raw tables, not that the decisions are right, since the evaluator shares my reading of caps and cutoffs. The real gap is that 103 cases ask for a test or creative idea and the output has none (keyword-based check), plus the 2 fixed-option cases. Next: the comparisons and creative layers, after reading real A/B cases first.
+
+Actions:
+- Ran tests/test_evaluator.py and evaluate.py; evaluation/evaluation.md generated (to be regenerated from the final output).
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how the A/B rows and test-pricing requests look in practice.
+
+## 2026-12-13 Reading five A/B cases, analyzed comparisons
+
+User Prompt:
+Pasted the full dumps for case_41, 52, 71, 121 and 216.
+
+Agent Response Summary:
+case_41 is a clean single-edit test (added opening line, same scope, equal spend, 175 vs 77 outcomes): the lift can be credited to the line, only for Greater London. case_52 is a pooling trap: the dashboard looks better because delivery_623 (refill delivery in an ineligible scope) is pooled in, but the audit says no cross-list shopper key exists; on the clean arms the control is cheaper ($7.34 vs $8.81), so the allocator picks ad_71. The limit note also requires a top-76% crop of the storefront photo. case_71 and case_216 use the same video and copy in both arms; the arms differ in which part of the video played (0.4-4.4 s vs 31.7-35.8 s; 7.8-12.0 s vs 0-5.2 s), and signed notes require specific footage in the served window, so the cost-only allocation may choose an ad that cannot go live; case_71 cannot be judged without looking at the video. case_121 needs test costing (2 x $27 + $6 = $60 against $62 left after rollout, by hand). Built agent/compare.py: numbers per delivery from code, pooling only within the same ad and scope, the model writes the wording and every number in it is checked against the computed facts (fallback to a templated finding if not). Wrote tools/show_comparisons.py and integrated into run.py.
+
+Actions:
+- The model does not look at video yet; it only sees the played window from the segment table.
+- Still missing: proposed tests with cost and deadline arithmetic, creative recommendations, footage gating, evaluator checks for comparisons, final run and packaging.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: current time; how many cases need footage inspection and test costing.
+
+## 2026-12-13 Comparison layer results and problems found
+
+User Prompt:
+Ran the full pipeline with analyzed comparisons: 500 rows, 0 case errors, 0 validator problems, evaluator 449 PASS, 51 PASS_WITH_GAPS, 0 FAIL. Gaps for "asks for a test or creative idea but has none" fell from 103 to 49. Counts: 30 cases say "go live today", 14 say "per arm".
+
+Agent Response Summary:
+All wording passed the number check with no fallbacks, but reading four outputs showed real problems. case_52: the finding lists the refill delivery's $2.47 per outcome inline as if it were evidence for the treatment, and instruction text from my prompt leaked into the finding; the numbers are right, but the audit says the refill cohort cannot be combined, and the output does not say so. The varied list is noisy (it lists ad copy and the media path although media is held fixed, and case_71 lists [400, 4400]). case_71 credits the whole ad presentation without naming the played windows. Fix: code writes varied, held_fixed and the per-arm finding from the data, labels ineligible-scope deliveries as not pooled, and the model only picks a short credit sentence from a fixed set of allowed conclusions. Footage inspection for the 30 "go live today" cases does not exist yet and will be listed as a known gap rather than claimed.
+
+Actions:
+- Committed 0c4a031 (analyzed comparisons).
+- Asked how many hours remain before the 6:00 PM IST submission close; the plan depends on it.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: current time.
+
+## 2026-12-13 Comparison rewrite
+
+User Prompt:
+Said more than 4 hours remain before the 6:00 PM IST close.
+
+Agent Response Summary:
+Chose the longer plan: fix the comparison layer, then proposed tests with cost arithmetic, then the final run and packaging. Rewrote agent/compare.py: per-arm findings are now written by code from the facts layer, a delivery in an ineligible scope is labelled not pooled and left out of the headline comparison, and when the arms played different parts of the same video code adds the played windows and forces whole-ad credit. The model now only produces short varied and held-fixed phrases and picks a credit conclusion from a fixed list; phrases are rejected if long, naming media files, or containing numbers not in the facts. Next: read the 14 per-arm questions before building test costing; footage inspection for the 30 go-live-today cases remains a known gap.
+
+Actions:
+- Rewrote agent/compare.py; asked for three-arm case ids and the per-arm questions.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how test price, deadline and review-date wording varies across the 14 per-arm questions.
+
+## 2026-12-13 Crash, blind spot, proposed tests
+
+User Prompt:
+Ran the full pipeline with the rewritten comparisons: 9 case errors, otherwise 0 validator problems and evaluator 443 PASS, 57 PASS_WITH_GAPS. Pasted three comparison outputs and the 14 per-arm questions.
+
+Agent Response Summary:
+The 9 crashes were the model returning a JSON list where compare.py expected an object. Those nine cases fell back to empty plans and the evaluator still said PASS, because an empty plan is internally consistent; that is a blind spot in my evaluator and I will add a check for the failure marker. Fixed the parsing (compare.py, terms.py) and shielded each model step in run.py so a failed model step keeps the deterministic plan and is recorded in the trace. Read the 14 per-arm questions: 7 templates, each twice. Test cost is two arms times the per-arm media plus any one-time fee, compared with the balance left after the rollout; by hand case_121 is 60 against 62 left (fits), case_374 is 56, case_153 is 60, case_91 is 48. No question states a result deadline, so fits_deadline is not produced. Wrote agent/proposals.py: the model describes the design and quotes the prices, code verifies the quotes against the request text and does the arithmetic; the decision rule is written by code. Known issue: in case_52 the credit sentence says the difference can be credited to the edit, which is misleading because the edit did not help and the audit says the cohorts cannot be combined.
+
+Actions:
+- Rewrote run.py; added agent/proposals.py; edited compare.py and terms.py (one line each).
+- Correction (assistant): the evaluator reported PASS for crashed cases; to be fixed.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: whether the cost numbers match the hand calculations.
+
+## 2026-12-13 Final steps
+
+User Prompt:
+Said time was short; the last pipeline run had 0 case errors, 0 failed model steps, 0 validator problems, evaluator 476 PASS and 24 PASS_WITH_GAPS, and the proposed-test costs matched my hand calculations.
+
+Agent Response Summary:
+Stopped feature work. Plan: final run with an empty cache and run id final, evaluator, usage report, README, packaging script that scans for API keys, and the chat export. Known gaps listed honestly in the README: creative recommendations are empty and the model never looked at images or video, two fixed-booking-option cases are wrong, dashboard detection is a keyword stopgap, several rules are assumptions, and credit sentences in some comparisons can overstate the evidence.
+
+Actions:
+- Wrote tools/package.py and code/README.md.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+
+## 2026-12-13 Catch-up entry for entries I did not append earlier
+
+Note: these turns happened between "Client verified, baseline runner" and "Evaluator results". I did not append them at the time. One line ("Open question: current time. Fixed booking options turned out to be rare...") ended up at the end of the "Client verified, baseline runner" entry by mistake; it belongs to the terms.py entry below. I am not editing earlier entries. This block summarises several turns.
+
+User Prompt:
+Ran the term extractor on the 12 hand-checked cases and then on all 500; read the questions behind case_293, 442, 63 and 307; applied a single-block verifier change; ran the pipeline again.
+
+Agent Response Summary:
+Verified term extraction: the model returns each term with an exact quote and code checks the quote against the question or a visible limit note, the number against the quote, and the ad id. Result: 12 of 12 hand-checked cases, 37 of 37 samples, and a full run of 500 rows in 765 seconds with 0 errors (428 live model calls, 72 cache hits, about 213k input and 17k output tokens). 27 allocations changed from the baseline. Then found a problem: case_293 and case_442 went from two funded scopes to one because the extractor treated "Buy each option at most once." as a single-block rule. Those two cases actually ask for a choice among fixed booking options whose counts are stated in the question; by hand case_293 is Seattle video plus Boston text (20 orders, exactly 10.0 percent) and case_442 is the two-market bundle (17 orders). Only 2 of 500 questions use that wording, so I decided not to build support and to list them as known wrong. Tightened the single-block verifier to require wording about complete blocks, partial blocks or full-budget alternatives. My first edit of terms.py was a partial replacement that dropped the lines that set sb and returned terms, so all 500 cases crashed and that output.csv was all empty plans; I discarded it and the assistant gave a complete file. Correction (assistant): I should have given the whole file instead of a snippet.
+
+Actions:
+- Wrote agent/terms.py, tools/try_terms_llm.py, tools/compare_outputs.py; rewrote run.py with --no-model and --run-id.
+- Known wrong: case_293 and case_442.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+
+## 2026-12-13 Daily quota hit during the final run
+
+User Prompt:
+Started the final run with an empty cache. It slowed down; the ledger showed repeated 429 responses. Ran diag_quota.py.
+
+Agent Response Summary:
+The raw error says the free tier allows 500 requests per day per model, and gemini-3.5-flash-lite and gemini-3.1-flash-lite had both used their 500 on the earlier dev runs. gemini-3.6-flash still answered but took about 60 seconds for one word. Added gemini-3.6-flash as a third model in the "fast" chain and restarted the final run with the same run id. The cache was not deleted again, so cases already finished are not repeated. The usage report for run id final counts every live call made under that id, before and after the restart. Decision point: if the run is not near 500 cases by about 15:30 IST, submit output_dev.csv instead and say so in the README and usage report.
+
+Actions:
+- Edited the CHAINS block in agent/llm.py.
+- Kept output_dev.csv (complete dev-run output) as a fallback.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5
+Open question: how many cases the final run completes before the quota recovers.
+
+## 2026-12-13 Final run complete and packaged
+
+User Prompt:
+Final run finished (500 rows, 0 case errors, 0 failed model steps, 1364 seconds, 620 live calls and 200 cache hits across three models). Ran the validator, evaluator, usage report and packaging.
+
+Agent Response Summary:
+Validator 0 problems. Evaluator 476 PASS, 24 PASS_WITH_GAPS, 0 FAIL. Usage report: 620 live calls, 324,717 input tokens, 41,252 output tokens, 30,054 thinking tokens, billed 0 on a free-tier key; dollar estimate not computed because I did not fill in prices. code.zip contains 500 case traces and extracts and runs from a clean folder. The 24 gaps are 22 requests that seem to ask for a test or creative idea and get none, plus the 2 fixed-booking-option cases. Known weaknesses are listed in code/README.md.
+
+Actions:
+- Built code.zip with tools/package.py; building chat_transcript.zip next.
+
+Context:
+tool=claude.ai chat
+model=Claude Sonnet 5.5

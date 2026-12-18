@@ -1,0 +1,7 @@
+# Design decisions
+
+- Hybrid design: deterministic code loads the records and does every calculation (metrics, caps, allocation). The model reads the question, extracts terms the data does not hold (per-ad values, block mode, limit changes), inspects creatives, designs tests and writes the explanation. Reason: numbers stay checkable and reproducible, and the model cannot invent a figure.
+- Cutoff: only rows reported on or before as_of are used. Ad limits also need effective_on on or before as_of. The model never sees later rows, because they would leak the answer (for example reconciled counts that arrive after the decision).
+- Only confirmed outcomes with a confirmed, passing secondary metric are funded. Pending or unavailable results are not funded, and the plan says what would change that.
+- Cap for a placement is the smaller of the ad limit and the scope limit, with the scope limit shared across its ads. A cap of 0 means closed. An eligible scope with no stated cap is limited only by the budget (assumption).
+- Rules were derived from 37 worked samples and match them 37 of 37. That is a regression test, not evidence of generalisation, because the 500 scored cases contain situations the samples barely cover.

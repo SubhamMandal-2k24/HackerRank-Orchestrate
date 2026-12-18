@@ -1,0 +1,9 @@
+{
+  "usd_per_million_tokens": {
+    "gemini-3.5-flash-lite": {"input": null, "output": null},
+    "gemini-3.1-flash-lite": {"input": null, "output": null},
+    "gemini-3.6-flash": {"input": null, "output": null}
+  },
+  "source": "Prices not filled in. The run used a free-tier Gemini API key, so nothing was billed.",
+  "actual_billed_usd": 0
+}

@@ -1,0 +1,11 @@
+{
+ "verdicts": {
+  "PASS": 476,
+  "PASS_WITH_GAPS": 24
+ },
+ "failures_by_layer": {},
+ "gaps": {
+  "request appears to ask for a test or creative idea (keyword match); ou": 22,
+  "request lists fixed booking options with their own projected counts; n": 2
+ }
+}
