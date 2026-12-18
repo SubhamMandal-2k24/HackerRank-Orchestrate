@@ -63,18 +63,31 @@ This was the 24-hour Holiday Edition, and I took part solo. For 500 requests acr
 
 ### How I built it
 
-The budget math is done in Python so the numbers are deterministic and easy to check. The language model is used only for reasoning and the written justification, never for arithmetic. The agent code is in `code/agent/` and covers allocation, calculations, A/B comparison handling, fact checking, term handling, proposals for future tests and the LLM wrapper.
+It is a hybrid. Plain Python loads the records and does every calculation: metrics, caps and the allocation. The model reads the request, extracts terms the data doesn't hold (per-ad values, block mode, limit changes), inspects the creatives, designs tests and writes the explanation. That way the numbers stay checkable and reproducible, and the model can't invent a figure.
 
-I also wrote a separate evaluator, so the output is not judged only by the logic that produced it. It runs hard checks (budget rules, caps, schema), compares against baselines, and checks that each written rationale agrees with the numeric decision. Every case has a trace and every run has a ledger, so any decision can be followed back to the evidence it used.
+The rules that matter most:
+
+- **Decision-date cutoff.** Only rows reported on or before the decision date are used, and ad limits also need to be in effect by then. The model never sees later rows, because they would leak the answer.
+- **Funding rule.** Only confirmed outcomes with a confirmed, passing secondary metric are funded. Pending or unavailable results are not funded, and the plan says what would change that.
+- **Caps.** A placement's cap is the smaller of the ad limit and the scope limit, with the scope limit shared across its ads. A cap of 0 means closed.
+
+### How I checked it
+
+I wrote a separate evaluator so the output isn't judged only by the logic that produced it. It runs hard checks on the budget rules, caps and schema, and checks the plans against the evidence. Every case has a trace and every run has a ledger, so any decision can be followed back to the evidence it used.
+
+| Check | Result |
+|---|---|
+| My evaluator's verdicts on the 500 plans | 476 pass, 24 pass with gaps, 0 failures |
+| Worked samples matched | 37 of 37 |
+| Live model calls in the final run | 620 (another 200 answers came from the cache) |
+| Tokens in the final run | 324,717 input, 41,252 output, 30,054 thinking |
+| Billed | 0 (free-tier API key) |
+
+The 24 "pass with gaps" cases are ones my evaluator flagged: 22 where the request seems to ask for a test or creative idea, and 2 where the request lists fixed booking options with their own projected counts. I tuned the rules on the 37 samples, so matching them is a regression check. The 500 scored cases have no labels, so the verdicts above come from my own evaluator.
+
+The final run used three Gemini models: gemini-3.1-flash-lite, gemini-3.5-flash-lite and gemini-3.6-flash.
 
 **Final rank: 2682 of 4,459.**
-
-### Design decisions
-
-- **Math in code, language from the model.** Allocation arithmetic is verifiable, and the model explains decisions rather than inventing numbers.
-- **Evaluator kept separate from the agent.** The logic that produces a plan should not be the only thing judging it.
-- **Baselines.** A plan only means something when compared with simple alternatives.
-- **Reproducibility.** Logged runs and per-case traces, so results can be regenerated and inspected.
 
 ### Tools and notes
 
