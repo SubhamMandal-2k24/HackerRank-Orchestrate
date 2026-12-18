@@ -2,10 +2,10 @@
 
 My solutions for the HackerRank Orchestrate hackathons. Each edition has its own folder with the code, the README for that challenge and the submitted output.
 
-| Edition | Problem | Folder | Result |
+| Edition | Problem | Folder | Approach |
 |---|---|---|---|
-| October 2026 | Ghost Data Still Exists (deletion audit agent) | [october-2026](october-2026) | Rank 1873 of 4,094 |
-| December 2026 (Holiday Edition) | Are the Campaigns Working? (budget allocation agent + evaluator) | [december-2026](december-2026) | Rank 2682 of 4,459 |
+| October 2026 | Ghost Data Still Exists (deletion audit agent) | [october-2026](october-2026) | Plain Python, no model calls at run time |
+| December 2026 (Holiday Edition) | Are the Campaigns Working? (budget allocation agent + evaluator) | [december-2026](december-2026) | Plain-code calculations plus Gemini for reading text, with a separate evaluator |
 
 I'll add new editions here as I take part in them.
 
@@ -47,10 +47,6 @@ A record is only treated as absent when a full SQL table dump shows it is missin
 | My own edge cases | 7 of 7 passed |
 | Output | 518 rows (364 INCOMPLETE, 144 COMPLETE, 10 NOT_APPLICABLE) |
 
-**Final rank: 1873 of 4,094.**
-
-![October 2026 certificate](october-2026/certificate/orchestrate-october-2026.gif)
-
 ### Tools and notes
 
 I planned the approach and drafted the modules in a chat with Claude, and used Gemini CLI on a free API key as my coding agent. I ran and checked every module myself, and everything here runs on free tools. The README inside the folder has the details.
@@ -89,10 +85,6 @@ The 24 "pass with gaps" cases are ones my evaluator flagged: 22 where the reques
 
 The final run used three Gemini models: gemini-3.1-flash-lite, gemini-3.5-flash-lite and gemini-3.6-flash.
 
-**Final rank: 2682 of 4,459.**
-
-![December 2026 certificate](december-2026/certificate/orchestrate-december-2026.gif)
-
 ### Tools and notes
 
 I planned and wrote most of the code in a chat with Claude, then ran it and checked the results myself. At run time the agent calls Gemini models on a free API key. The README inside the folder covers setup and how I used AI.
@@ -103,6 +95,7 @@ I planned and wrote most of the code in a chat with Claude, then ran it and chec
 
 - The challenge datasets belong to HackerRank, so I haven't included them. Each edition's README links to the challenge repo where you can get the data.
 - API keys are read from environment variables, and none are stored in this repo.
+
 
 
 

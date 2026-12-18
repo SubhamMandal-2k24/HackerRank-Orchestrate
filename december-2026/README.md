@@ -2,8 +2,6 @@
 
 **Problem:** Are the Campaigns Working?
 
-**Result:** rank 2682 of 4,459.
-
 This was the 24-hour Holiday Edition, and I took part solo. For 500 requests across 30 client campaigns, the agent
 decides which ad to fund in which scope and how much to spend. It has to respect each client's goal, the metric
 they need to protect, and only the evidence reported on or before the request's decision date (`as_of`). Budget
@@ -99,6 +97,5 @@ output.csv            the plans for the 500 requests
 sample_run.csv        output of a run on the sample requests
 log.txt               my own log
 code.zip              the exact code archive I uploaded
-certificate/          my Orchestrate certificate for this edition
 code/                 the agent, the evaluator, tools, tests and evaluation results
 ```
