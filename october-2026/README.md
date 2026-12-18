@@ -1,10 +1,10 @@
-﻿# ðŸ›’ Amazon Front End Clone
+# 🛒 Amazon Front End Clone
 
-A frontend clone of Amazon's core e-commerce experience, built with vanilla HTML, CSS, and JavaScript. The project replicates key shopping flows â€” product listing, cart management, checkout, and order tracking â€” with a focus on responsive design and dynamic, JavaScript-driven UI behavior.
+A frontend clone of Amazon's core e-commerce experience, built with vanilla HTML, CSS, and JavaScript. The project replicates key shopping flows — product listing, cart management, checkout, and order tracking — with a focus on responsive design and dynamic, JavaScript-driven UI behavior.
 
 ---
 
-## ðŸ“‹ Table of Contents
+## 📋 Table of Contents
 
 - [Features](#-features)
 - [Tech Stack](#-tech-stack)
@@ -18,47 +18,47 @@ A frontend clone of Amazon's core e-commerce experience, built with vanilla HTML
 
 ---
 
-## âœ¨ Features
+## ✨ Features
 
-- ðŸ›ï¸ **Product Listing** â€” Browse products in a responsive, Amazon-style grid layout
-- ðŸ›’ **Cart Management** â€” Add, update, and remove items from the shopping cart dynamically
-- ðŸ’³ **Checkout Flow** â€” Complete a multi-step checkout process
-- ðŸ“¦ **Order Tracking** â€” View placed orders and track their status
-- ðŸ“± **Responsive Design** â€” Layout adapts across desktop, tablet, and mobile viewports
-- âš¡ **Dynamic UI** â€” Cart totals, item counts, and page state update in real time via JavaScript, without full page reloads
-
----
-
-## ðŸ› ï¸ Tech Stack
-
-- **HTML5** â€” Page structure and semantic markup
-- **CSS3** â€” Styling and responsive layout
-- **JavaScript (Vanilla)** â€” DOM manipulation, cart logic, and dynamic UI behavior
-- **Node.js backend** *(supporting)* â€” Lightweight backend used for data/order handling
+- 🛍️ **Product Listing** — Browse products in a responsive, Amazon-style grid layout
+- 🛒 **Cart Management** — Add, update, and remove items from the shopping cart dynamically
+- 💳 **Checkout Flow** — Complete a multi-step checkout process
+- 📦 **Order Tracking** — View placed orders and track their status
+- 📱 **Responsive Design** — Layout adapts across desktop, tablet, and mobile viewports
+- ⚡ **Dynamic UI** — Cart totals, item counts, and page state update in real time via JavaScript, without full page reloads
 
 ---
 
-## ðŸ“ Project Structure
+## 🛠️ Tech Stack
+
+- **HTML5** — Page structure and semantic markup
+- **CSS3** — Styling and responsive layout
+- **JavaScript (Vanilla)** — DOM manipulation, cart logic, and dynamic UI behavior
+- **Node.js backend** *(supporting)* — Lightweight backend used for data/order handling
+
+---
+
+## 📁 Project Structure
 
 ```
 AmazonFrontEnd/
-â”œâ”€â”€ amazon.html          # Main storefront / product listing page
-â”œâ”€â”€ checkout.html         # Checkout flow
-â”œâ”€â”€ orders.html            # Order history page
-â”œâ”€â”€ tracking.html          # Order tracking page
-â”œâ”€â”€ scripts/                # JavaScript logic (cart, rendering, UI behavior)
-â”œâ”€â”€ styles/                  # CSS stylesheets
-â”œâ”€â”€ images/                   # Product and UI images
-â”œâ”€â”€ data/                      # Product/order data (JSON or similar)
-â”œâ”€â”€ backend/                    # Supporting backend logic
-â””â”€â”€ tests/                       # Test files
+├── amazon.html          # Main storefront / product listing page
+├── checkout.html         # Checkout flow
+├── orders.html            # Order history page
+├── tracking.html          # Order tracking page
+├── scripts/                # JavaScript logic (cart, rendering, UI behavior)
+├── styles/                  # CSS stylesheets
+├── images/                   # Product and UI images
+├── data/                      # Product/order data (JSON or similar)
+├── backend/                    # Supporting backend logic
+└── tests/                       # Test files
 ```
 
 ---
 
-## ðŸš€ Getting Started
+## 🚀 Getting Started
 
-This is a static frontend project â€” no build step is required to view the core pages.
+This is a static frontend project — no build step is required to view the core pages.
 
 ### Prerequisites
 - A modern web browser
@@ -90,24 +90,24 @@ npm start
 
 ---
 
-## ðŸ“„ Pages
+## 📄 Pages
 
 | Page | Description |
 |---|---|
-| `amazon.html` | Main storefront â€” product listing and browsing |
+| `amazon.html` | Main storefront — product listing and browsing |
 | `checkout.html` | Checkout flow and order confirmation |
 | `orders.html` | View past/placed orders |
 | `tracking.html` | Track the status of an order |
 
 ---
 
-## ðŸ§ª Testing
+## 🧪 Testing
 
 Test files are included under the `tests/` directory. Refer to that folder for how to run the existing test suite.
 
 ---
 
-## ðŸ—ºï¸ Roadmap
+## 🗺️ Roadmap
 
 - [ ] Add persistent cart storage (localStorage or backend-backed)
 - [ ] Expand product data set and add search/filtering
@@ -116,18 +116,16 @@ Test files are included under the `tests/` directory. Refer to that folder for h
 
 ---
 
-## ðŸ“„ License
+## 📄 License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ---
 
-## ðŸ“¬ Contact
+## 📬 Contact
 
 **Subham Mandal**
 B.Tech CSE (Data Science), Pranveer Singh Institute of Technology, Kanpur
 
 - GitHub: [@SubhamMandal-2k24](https://github.com/SubhamMandal-2k24)
 - LinkedIn: [linkedin.com/in/subham-mandal-215383343](https://linkedin.com/in/subham-mandal-215383343)
-
-
