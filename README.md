@@ -65,7 +65,7 @@ This was the 24-hour Holiday Edition, and I took part solo. For 500 requests acr
 
 ### How I built it
 
-It is a hybrid. Plain Python loads the records and does every calculation: metrics, caps and the allocation. The model reads the request, extracts terms the data doesn't hold (per-ad values, block mode, limit changes), inspects the creatives, designs tests and writes the explanation. That way the numbers stay checkable and reproducible, and the model can't invent a figure.
+It is a hybrid. Plain Python loads the records and does every calculation: metrics, caps and the allocation. The model reads the request, extracts terms the data doesn't hold (per-ad values, block mode, limit changes), describes completed A/B tests and proposed tests, and writes the explanation. It doesn't look at images or video, so the creative recommendations field is empty in every row. That way the numbers stay checkable and reproducible, and the model can't invent a figure.
 
 The rules that matter most:
 
@@ -103,4 +103,5 @@ Everything runs on free tools and a free API key. The README inside the folder c
 
 - The challenge datasets belong to HackerRank, so I haven't included them. Each edition's README links to the challenge repo where you can get the data.
 - API keys are read from environment variables, and none are stored in this repo.
+
 
